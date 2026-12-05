@@ -23,16 +23,18 @@ db.init();
 const app = express();
 app.use(express.json({ limit: '2mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
-// Ruta raíz explícita: si public/index.html no está en el despliegue,
-// en vez de "Cannot GET /" devuelve un mensaje claro de qué falta.
-app.get('/', (req, res) => {
+// Rutas separadas: /checar solo para trabajadores, /admin solo para administrador.
+// Las dos sirven la misma app, el frontend decide qué login mostrar según la ruta.
+function serveIndex(req, res) {
   const indexPath = path.join(__dirname, 'public', 'index.html');
   if (fs.existsSync(indexPath)) return res.sendFile(indexPath);
   return res.status(500).send(
     'Falta public/index.html en el servidor. Súbelo a GitHub en la misma carpeta que server.js. ' +
     'Archivos esperados: public/index.html, public/app.js, public/style.css'
   );
-});
+}
+app.get('/', serveIndex);
+app.get(['/checar', '/trabajador', '/admin', '/administrador'], serveIndex);
 
 const SESSION_SECRET = process.env.SESSION_SECRET || 'cambia-este-secreto';
 const TOKEN_TTL_MS = 12 * 60 * 60 * 1000; // 12 h
