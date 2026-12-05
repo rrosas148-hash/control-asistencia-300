@@ -2,7 +2,7 @@
 // Los datos viven en el SERVIDOR, no en este teléfono. El token de sesión
 // es lo único que se guarda localmente; al cerrar sesión se borra.
 const $ = id => document.getElementById(id);
-const state = { token: localStorage.getItem('ca_token') || '', role: '', employee: null, worksites: [], employees: [], geo: null, watching: null, watchId: null };
+const state = { token: localStorage.getItem('ca_token') || '', role: '', employee: null, worksites: [], employees: [], geo: null, watching: null, watchId: null, editingEmployeeId: null, editingWorksiteId: null };
 const inApp = window.self !== window.top;
 const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
 const isAndroid = /Android/i.test(navigator.userAgent);
@@ -215,7 +215,7 @@ function worksiteOptions(selected = []) {
 function renderWorksiteCheckboxes() { $('e-centros').innerHTML = worksiteOptions(); }
 function renderWorksites() {
   $('centros-rows').innerHTML = state.worksites.map(w =>
-    `<tr><td><b>${w.name}</b>${w.is_general ? ' <span class="badge ok">General</span>' : ''}<br><span class="muted small">${w.address || ''} · ${w.lat ?? '—'}, ${w.lng ?? '—'}</span></td><td>${w.radius_m} m</td><td>${w.active ? 'Sí' : 'No'}</td><td>${w.empleados ?? 0}</td></tr>`).join('');
+    `<tr><td><b>${w.name}</b>${w.is_general ? ' <span class="badge ok">General</span>' : ''}<br><span class="muted small">${w.address || ''} · ${w.lat ?? '—'}, ${w.lng ?? '—'}</span></td><td>${w.radius_m} m</td><td>${w.active ? 'Sí' : 'No'}</td><td>${w.empleados ?? 0}</td><td><button type="button" class="secondary" style="width:auto;padding:8px 10px" onclick="editWorksite(${w.id})">Editar</button></td></tr>`).join('');
 }
 function renderEmployees() {
   const q = ($('emp-search').value || '').toLowerCase();
@@ -224,24 +224,49 @@ function renderEmployees() {
   $('emp-dept').innerHTML = '<option value="">Todos</option>' + depts.map(d => `<option ${d === dept ? 'selected' : ''}>${d}</option>`).join('');
   $('emp-rows').innerHTML = state.employees
     .filter(e => (!q || e.nombre.toLowerCase().includes(q) || e.numero.includes(q)) && (!dept || e.departamento === dept))
-    .map(e => `<tr><td>${e.numero}</td><td><b>${e.nombre}</b></td><td>${e.puesto || ''}</td><td>${e.departamento || ''}</td><td>${(e.worksites || []).map(w => w.name).join(', ') || '—'}</td><td><button type="button" class="secondary" style="width:auto;padding:8px 10px" onclick="editEmployee(${e.id})">Editar / PIN</button></td></tr>`).join('');
+    .map(e => `<tr><td>${e.numero}</td><td><b>${e.nombre}</b></td><td>${e.puesto || ''}</td><td>${e.departamento || ''}</td><td>${(e.worksites || []).map(w => w.name).join(', ') || '—'}</td><td><button type="button" class="secondary" style="width:auto;padding:8px 10px" onclick="editEmployee(${e.id})">Editar</button></td></tr>`).join('');
 }
 $('emp-search').oninput = renderEmployees;
 $('emp-dept').onchange = renderEmployees;
-window.editEmployee = async id => {
+// Editar trabajador: llena el formulario de arriba con sus datos actuales.
+// Se puede cambiar número, nombre, puesto, departamento, teléfono, PIN, activo y centros.
+// El PIN es opcional al editar: vacío = no cambia.
+function clearEmployeeForm() {
+  state.editingEmployeeId = null;
+  $('emp-form-title').textContent = 'Alta individual';
+  $('emp-editing').textContent = ''; show($('emp-editing'), false);
+  $('btn-add-employee').textContent = 'Dar de alta';
+  show($('btn-cancel-edit-employee'), false);
+  $('e-numero').value = ''; $('e-nombre').value = ''; $('e-puesto').value = ''; $('e-departamento').value = ''; $('e-telefono').value = ''; $('e-pin').value = ''; $('e-activo').checked = true;
+  renderWorksiteCheckboxes();
+}
+window.editEmployee = id => {
   const e = state.employees.find(x => x.id === id);
-  const pin = prompt(`Nuevo PIN para ${e.nombre} (4-6 dígitos, vacío = no cambiar):`, '');
-  if (pin === null) return;
-  const body = { worksiteIds: e.worksites.map(w => w.id) };
-  if (pin.trim()) body.pin = pin.trim();
-  try { await api(`/api/employees/${id}`, { method: 'PUT', body: JSON.stringify(body) }); await loadAdminData(); }
-  catch (err) { alert(err.message); }
+  if (!e) return;
+  state.editingEmployeeId = id;
+  $('emp-form-title').textContent = 'Editar trabajador';
+  $('emp-editing').textContent = `Editando a ${e.nombre} (${e.numero}). Cambia lo que necesites y dale en Guardar cambios. El PIN vacío no cambia.`;
+  show($('emp-editing'), true);
+  $('btn-add-employee').textContent = 'Guardar cambios';
+  show($('btn-cancel-edit-employee'), true);
+  $('e-numero').value = e.numero || ''; $('e-nombre').value = e.nombre || ''; $('e-puesto').value = e.puesto || ''; $('e-departamento').value = e.departamento || ''; $('e-telefono').value = e.telefono || ''; $('e-pin').value = ''; $('e-activo').checked = e.activo !== false;
+  $('e-centros').innerHTML = worksiteOptions((e.worksites || []).map(w => w.id));
+  document.getElementById('tab-personal').scrollIntoView({ behavior: 'smooth' });
+  $('e-nombre').focus();
 };
+$('btn-cancel-edit-employee').onclick = clearEmployeeForm;
 $('btn-add-employee').onclick = async () => {
   try {
     const siteIds = [...document.querySelectorAll('#e-centros input:checked')].map(i => Number(i.value));
-    await api('/api/employees', { method: 'POST', body: JSON.stringify({ numero: $('e-numero').value.trim(), nombre: $('e-nombre').value.trim(), puesto: $('e-puesto').value.trim(), departamento: $('e-departamento').value.trim(), telefono: $('e-telefono').value.trim(), pin: $('e-pin').value.trim(), worksiteIds: siteIds }) });
-    await loadAdminData(); alert('Trabajador dado de alta.');
+    const body = { numero: $('e-numero').value.trim(), nombre: $('e-nombre').value.trim(), puesto: $('e-puesto').value.trim(), departamento: $('e-departamento').value.trim(), telefono: $('e-telefono').value.trim(), pin: $('e-pin').value.trim(), activo: $('e-activo').checked, worksiteIds: siteIds };
+    if (state.editingEmployeeId) {
+      if (!body.pin) delete body.pin; // vacío = no cambiar PIN
+      await api(`/api/employees/${state.editingEmployeeId}`, { method: 'PUT', body: JSON.stringify(body) });
+      clearEmployeeForm(); await loadAdminData(); alert('Trabajador actualizado.');
+    } else {
+      await api('/api/employees', { method: 'POST', body: JSON.stringify(body) });
+      clearEmployeeForm(); await loadAdminData(); alert('Trabajador dado de alta.');
+    }
   } catch (e) { alert(e.message); }
 };
 $('btn-import-csv').onclick = async () => {
@@ -302,10 +327,36 @@ $('btn-import-excel-centros').onclick = async () => {
     await loadAdminData();
   } catch (e) { el.textContent = e.message; }
 };
+function clearWorksiteForm() {
+  state.editingWorksiteId = null;
+  $('centro-editing').textContent = ''; show($('centro-editing'), false);
+  $('btn-add-worksite').textContent = 'Agregar centro';
+  show($('btn-cancel-edit-worksite'), false);
+  $('c-name').value = ''; $('c-address').value = ''; $('c-lat').value = ''; $('c-lng').value = ''; $('c-radius').value = 150; $('c-active').checked = true;
+}
+window.editWorksite = id => {
+  const w = state.worksites.find(x => x.id === id);
+  if (!w) return;
+  state.editingWorksiteId = id;
+  $('centro-editing').textContent = `Editando ${w.name}. Cambia nombre, dirección, coordenadas, radio o activo y dale en Guardar cambios.`;
+  show($('centro-editing'), true);
+  $('btn-add-worksite').textContent = 'Guardar cambios';
+  show($('btn-cancel-edit-worksite'), true);
+  $('c-name').value = w.name || ''; $('c-address').value = w.address || ''; $('c-lat').value = w.lat ?? ''; $('c-lng').value = w.lng ?? ''; $('c-radius').value = w.radius_m || 150; $('c-active').checked = w.active !== false;
+  document.getElementById('tab-centros').scrollIntoView({ behavior: 'smooth' });
+  $('c-name').focus();
+};
+$('btn-cancel-edit-worksite').onclick = clearWorksiteForm;
 $('btn-add-worksite').onclick = async () => {
   try {
-    await api('/api/worksites', { method: 'POST', body: JSON.stringify({ name: $('c-name').value.trim(), address: $('c-address').value.trim(), lat: $('c-lat').value === '' ? null : Number($('c-lat').value), lng: $('c-lng').value === '' ? null : Number($('c-lng').value), radius_m: Number($('c-radius').value) || 150, active: $('c-active').checked }) });
-    await loadAdminData(); alert('Centro agregado.');
+    const body = { name: $('c-name').value.trim(), address: $('c-address').value.trim(), lat: $('c-lat').value === '' ? null : Number($('c-lat').value), lng: $('c-lng').value === '' ? null : Number($('c-lng').value), radius_m: Number($('c-radius').value) || 150, active: $('c-active').checked };
+    if (state.editingWorksiteId) {
+      await api(`/api/worksites/${state.editingWorksiteId}`, { method: 'PUT', body: JSON.stringify(body) });
+      clearWorksiteForm(); await loadAdminData(); alert('Centro actualizado.');
+    } else {
+      await api('/api/worksites', { method: 'POST', body: JSON.stringify(body) });
+      clearWorksiteForm(); await loadAdminData(); alert('Centro agregado.');
+    }
   } catch (e) { alert(e.message); }
 };
 async function loadToday() {
