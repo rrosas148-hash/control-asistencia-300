@@ -38,6 +38,7 @@ const SESSION_SECRET = process.env.SESSION_SECRET || 'cambia-este-secreto';
 const TOKEN_TTL_MS = 12 * 60 * 60 * 1000; // 12 h
 const TIPOS = ['entrada', 'salida', 'comida_inicio', 'comida_fin'];
 const bool = v => (v === true || v === 1 || v === '1' ? 1 : 0);
+const pgBool = v => (db.isPg ? !!v : bool(v)); // Postgres quiere true/false, SQLite quiere 1/0
 const toBool = v => (v === true || v === 1 || v === 't' || v === 'true');
 const norm = v => (v == null ? null : String(v).trim());
 const isoNow = () => new Date().toISOString();
@@ -141,8 +142,8 @@ async function findOrCreateWorksiteByName(name, actor) {
   let w = await db.get('SELECT * FROM worksites WHERE name = ?', [n]);
   if (w) return Number(w.id);
   return db.insert(
-    'INSERT INTO worksites (name, address, lat, lng, radius_m, active, is_general, created_at, updated_at) VALUES (?, ?, NULL, NULL, 150, ?, 0, ?, ?)',
-    [n, null, db.isPg ? true : 1, isoNow(), isoNow()],
+    'INSERT INTO worksites (name, address, lat, lng, radius_m, active, is_general, created_at, updated_at) VALUES (?, ?, NULL, NULL, 150, ?, ?, ?, ?)',
+    [n, null, db.isPg ? true : 1, db.isPg ? false : 0, isoNow(), isoNow()],
   );
 }
 
@@ -213,8 +214,8 @@ app.post('/api/worksites', auth, requireAdmin, asyncH(async (req, res) => {
     return res.status(400).json({ error: 'Latitud entre -90 y 90, longitud entre -180 y 180.' });
   }
   const id = await db.insert(
-    'INSERT INTO worksites (name, address, lat, lng, radius_m, active, is_general, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)',
-    [name, norm(b.address), lat, lng, Number(b.radius_m) || 150, bool(b.active !== false), isoNow(), isoNow()],
+    'INSERT INTO worksites (name, address, lat, lng, radius_m, active, is_general, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [name, norm(b.address), lat, lng, Number(b.radius_m) || 150, pgBool(b.active !== false), db.isPg ? false : 0, isoNow(), isoNow()],
   );
   res.json({ ok: true, id });
 }));
@@ -227,7 +228,7 @@ app.put('/api/worksites/:id', auth, requireAdmin, asyncH(async (req, res) => {
   const lng = b.lng === '' || b.lng == null ? null : Number(b.lng);
   await db.run(
     'UPDATE worksites SET name = ?, address = ?, lat = ?, lng = ?, radius_m = ?, active = ?, updated_at = ? WHERE id = ?',
-    [norm(b.name) || w.name, norm(b.address), lat, lng, Number(b.radius_m) || 150, bool(b.active !== false), isoNow(), req.params.id],
+    [norm(b.name) || w.name, norm(b.address), lat, lng, Number(b.radius_m) || 150, pgBool(b.active !== false), isoNow(), req.params.id],
   );
   res.json({ ok: true });
 }));
@@ -260,7 +261,7 @@ app.post('/api/employees', auth, requireAdmin, asyncH(async (req, res) => {
   const hash = await bcrypt.hash(pin, 10);
   const id = await db.insert(
     'INSERT INTO employees (numero, nombre, puesto, departamento, telefono, pin_hash, activo, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    [numero, nombre, norm(b.puesto), norm(b.departamento), norm(b.telefono), hash, bool(b.activo !== false), isoNow(), isoNow()],
+    [numero, nombre, norm(b.puesto), norm(b.departamento), norm(b.telefono), hash, pgBool(b.activo !== false), isoNow(), isoNow()],
   );
   const siteIds = Array.isArray(b.worksiteIds) ? b.worksiteIds : [];
   for (const wid of siteIds) await db.run('INSERT INTO employee_worksites (employee_id, worksite_id) VALUES (?, ?)', [id, Number(wid)]);
@@ -272,7 +273,7 @@ app.put('/api/employees/:id', auth, requireAdmin, asyncH(async (req, res) => {
   const e = await db.get('SELECT * FROM employees WHERE id = ?', [req.params.id]);
   if (!e) return res.status(404).json({ error: 'Trabajador no encontrado.' });
   const sets = ['numero = ?', 'nombre = ?', 'puesto = ?', 'departamento = ?', 'telefono = ?', 'activo = ?', 'updated_at = ?'];
-  const vals = [norm(b.numero) || e.numero, norm(b.nombre) || e.nombre, norm(b.puesto), norm(b.departamento), norm(b.telefono), bool(b.activo !== false), isoNow()];
+  const vals = [norm(b.numero) || e.numero, norm(b.nombre) || e.nombre, norm(b.puesto), norm(b.departamento), norm(b.telefono), pgBool(b.activo !== false), isoNow()];
   if (norm(b.pin)) {
     if (!/^\d{4,6}$/.test(norm(b.pin))) return res.status(400).json({ error: 'El PIN debe tener 4 a 6 dígitos.' });
     sets.push('pin_hash = ?');
@@ -467,12 +468,12 @@ async function seedDemo() {
   if (Number(count.n) > 0) return;
   const now = isoNow();
   const generalId = await db.insert(
-    'INSERT INTO worksites (name, address, lat, lng, radius_m, active, is_general, created_at, updated_at) VALUES (?, ?, ?, ?, 150, ?, 1, ?, ?)',
-    ['Centro General', 'Nezahualcóyotl, Estado de México', 19.4375, -99.1748, db.isPg ? true : 1, now, now],
+    'INSERT INTO worksites (name, address, lat, lng, radius_m, active, is_general, created_at, updated_at) VALUES (?, ?, ?, ?, 150, ?, ?, ?, ?)',
+    ['Centro General', 'Nezahualcóyotl, Estado de México', 19.4375, -99.1748, db.isPg ? true : 1, db.isPg ? true : 1, now, now],
   );
   const surId = await db.insert(
-    'INSERT INTO worksites (name, address, lat, lng, radius_m, active, is_general, created_at, updated_at) VALUES (?, ?, ?, ?, 150, ?, 0, ?, ?)',
-    ['Sucursal Sur', 'Sucursal Sur (demo, completa sus coordenadas)', 19.42, -99.16, db.isPg ? true : 1, now, now],
+    'INSERT INTO worksites (name, address, lat, lng, radius_m, active, is_general, created_at, updated_at) VALUES (?, ?, ?, ?, 150, ?, ?, ?, ?)',
+    ['Sucursal Sur', 'Sucursal Sur (demo, completa sus coordenadas)', 19.42, -99.16, db.isPg ? true : 1, db.isPg ? false : 0, now, now],
   );
   // SOLO DEMO: estos PINs son públicos en el README para probar. Bórralos
   // antes de usarlo en serio y pon SEED_DEMO=false en producción.
