@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: control-asistencia
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SEED_DEMO
+        value: "false"
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: ADMIN_PIN
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: asistencia-db
+          property: connectionString
+databases:
+  - name: asistencia-db
+    plan: free
