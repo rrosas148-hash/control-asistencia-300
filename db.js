@@ -71,7 +71,17 @@ async function insert(sql, params = []) {
   return Number(info.lastInsertRowid);
 }
 
-const DDL_SQLITE = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
+let DDL_SQLITE = null;
+try {
+  DDL_SQLITE = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
+} catch (e) {
+  // En Postgres no se necesita schema.sql, así que no debe tumbar el arranque.
+  // En SQLite sí se necesita: migrate() dará el error claro.
+  if (!isPg) {
+    console.error('FALTA schema.sql en ' + path.join(__dirname, 'schema.sql') + '. Súbelo a GitHub en la misma carpeta que server.js y db.js. Error: ' + e.message);
+  }
+  DDL_SQLITE = null;
+}
 
 // DDL equivalente para Postgres (SERIAL en vez de AUTOINCREMENT, BOOLEAN, etc).
 const DDL_PG = `
@@ -89,6 +99,7 @@ CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, role TEXT NOT NULL 
 
 async function migrate() {
   if (isPg) { await pool.query(DDL_PG); return; }
+  if (!DDL_SQLITE) throw new Error('Falta schema.sql en el servidor. Súbelo a GitHub en la misma carpeta que server.js.');
   sqlite.exec(DDL_SQLITE);
 }
 
