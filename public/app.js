@@ -109,8 +109,33 @@ $('btn-manual').onclick = () => {
   $('manual-status').textContent = `Ubicación manual lista: ${lat}, ${lng}. Se guardará marcada como manual.`;
 };
 
+// ---------- Ligas separadas: /checar solo trabajador, /admin solo administrador ----------
+// /checar, /trabajador, ?modo=checar o ?modo=trabajador -> solo checar
+// /admin, /administrador, ?modo=admin -> solo administrador
+// / (raíz) -> las dos, como antes
+const _path = window.location.pathname.replace(/\/$/, '') || '/';
+const _modo = new URLSearchParams(window.location.search).get('modo');
+const LINK_MODE = (_path === '/checar' || _path === '/trabajador' || _modo === 'checar' || _modo === 'trabajador' || _modo === 'worker') ? 'worker'
+  : (_path === '/admin' || _path === '/administrador' || _modo === 'admin' || _modo === 'administrador') ? 'admin' : 'both';
+
 // ---------- Login ----------
-let loginMode = 'worker';
+let loginMode = LINK_MODE === 'admin' ? 'admin' : 'worker';
+function applyLinkMode() {
+  if (LINK_MODE === 'worker') {
+    show($('login-tabs'), false);
+    show($('login-worker'), true); show($('login-admin'), false);
+    $('login-mode-note').textContent = 'Liga para checar entrada y salida. Solo necesitas tu número de empleado y tu PIN.';
+  } else if (LINK_MODE === 'admin') {
+    show($('login-tabs'), false);
+    show($('login-worker'), false); show($('login-admin'), true);
+    $('login-mode-note').textContent = 'Liga del administrador. Solo con tu PIN de administrador.';
+  } else {
+    show($('login-tabs'), true);
+    $('login-mode-note').textContent = '';
+  }
+  showLogin(loginMode);
+}
+applyLinkMode();
 function showLogin(mode) {
   loginMode = mode;
   $('tab-login-worker').classList.toggle('active', mode === 'worker');

@@ -20,13 +20,13 @@
 <section id="screen-login" class="card">
 <h2>Iniciar sesión</h2>
 <div class="install"><b>Instalar en iPhone desde Safari:</b> abre este link en Safari → toca <b>Compartir</b> → <b>Añadir a pantalla de inicio</b>. Queda como app con su icono. No lo abras desde WhatsApp, ábrelo directo en Safari o Chrome.</div>
-<div class="chips">
+<div class="chips" id="login-tabs">
 <button id="tab-login-worker" class="active" type="button">Trabajador</button>
 <button id="tab-login-admin" type="button">Administrador</button>
 </div>
 <div id="login-worker">
 <label>Número de empleado</label>
-<input id="w-numero" inputmode="numeric" autocomplete="off" placeholder="Ej. 101">
+<input id="w-numero" inputmode="numeric" autocomplete="off" placeholder="Ej. tu número de empleado">
 <label>PIN (4 a 6 dígitos)</label>
 <input id="w-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••">
 <button id="btn-login-worker" type="button">Entrar a checar</button>
@@ -40,7 +40,7 @@
 <p class="muted small">La primera vez crea tu PIN aquí mismo. Apúntalo aparte: se guarda hasheado en el servidor.</p>
 </div>
 <div id="login-error" class="alert hidden"></div>
-<div class="warnbox"><b>Demo para probar:</b> trabajador 101 / PIN 1234, 102 / 2345, 103 / 3456. <b>Bórralos antes de usarlo en serio</b> (Personal → trabajador → inactivo, o borra el catálogo demo y sube tu CSV real).</div>
+<p id="login-mode-note" class="muted small"></p>
 </section>
 
 <!-- ============ APP ============ -->
