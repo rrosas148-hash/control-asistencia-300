@@ -233,6 +233,54 @@ app.put('/api/worksites/:id', auth, requireAdmin, asyncH(async (req, res) => {
   res.json({ ok: true });
 }));
 
+// Importar centros desde Excel (JSON) o CSV. Plantilla: plantilla_centros.xlsx
+// Columnas: Nombre, Direccion, Latitud, Longitud, Radio_m, Activo (Si/No)
+app.post('/api/worksites/import', auth, requireAdmin, asyncH(async (req, res) => {
+  const b = req.body || {};
+  let rows = [];
+  if (Array.isArray(b.worksites)) rows = b.worksites;
+  else if (typeof b.csv === 'string' && b.csv.trim()) {
+    const parsed = parseCsv(b.csv);
+    if (!parsed.length) return res.status(400).json({ error: 'El archivo está vacío.' });
+    const header = parsed[0].map(h => h.trim());
+    const expected = ['Nombre', 'Direccion', 'Latitud', 'Longitud', 'Radio_m', 'Activo'];
+    if (header.join(',') !== expected.join(',')) return res.status(400).json({ error: `El encabezado debe ser exactamente: ${expected.join(',')}` });
+    rows = parsed.slice(1).map(r => ({ Nombre: r[0], Direccion: r[1], Latitud: r[2], Longitud: r[3], Radio_m: r[4], Activo: r[5] }));
+  } else return res.status(400).json({ error: 'Manda worksites (JSON) o csv.' });
+  const result = { creados: 0, saltados: 0, errores: [] };
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i] || {};
+    const name = norm(r.name ?? r.Nombre);
+    const address = norm(r.address ?? r.Direccion);
+    const latRaw = r.lat ?? r.Latitud;
+    const lngRaw = r.lng ?? r.Longitud;
+    const lat = latRaw === '' || latRaw == null ? null : Number(latRaw);
+    const lng = lngRaw === '' || lngRaw == null ? null : Number(lngRaw);
+    const radiusRaw = r.radius_m ?? r.Radio_m;
+    const radius = Number(radiusRaw) || 150;
+    const actRaw = r.active ?? r.Activo;
+    const active = actRaw === false || String(actRaw).trim().toLowerCase() === 'no' || String(actRaw).trim() === '0' ? false : true;
+    try {
+      if (!name) throw new Error('falta nombre');
+      if (name.toUpperCase().includes('EJEMPLO - BORRAR')) { result.saltados++; result.errores.push(`Fila ${i + 2}: fila de ejemplo, se saltó`); continue; }
+      if (lat != null && (Number.isNaN(lat) || lat < -90 || lat > 90)) throw new Error('latitud inválida (-90 a 90)');
+      if (lng != null && (Number.isNaN(lng) || lng < -180 || lng > 180)) throw new Error('longitud inválida (-180 a 180)');
+      if (radius < 10 || radius > 5000) throw new Error('radio inválido (10 a 5000 m)');
+      const exists = await db.get('SELECT id FROM worksites WHERE name = ?', [name]);
+      if (exists) { result.saltados++; result.errores.push(`Fila ${i + 2}: centro ${name} ya existe, se saltó`); continue; }
+      await db.insert(
+        'INSERT INTO worksites (name, address, lat, lng, radius_m, active, is_general, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [name, address || null, lat, lng, radius, pgBool(active), db.isPg ? false : 0, isoNow(), isoNow()],
+      );
+      result.creados++;
+    } catch (err) {
+      result.saltados++;
+      result.errores.push(`Fila ${i + 2}: ${err.message}`);
+    }
+  }
+  res.json({ ok: true, ...result });
+}));
+
 // ==================== PERSONAL (admin) ====================
 function employeePublic(e, sites) {
   return { id: Number(e.id), numero: e.numero, nombre: e.nombre, puesto: e.puesto, departamento: e.departamento, telefono: e.telefono, activo: toBool(e.activo), worksites: sites || [] };
