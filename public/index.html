@@ -115,8 +115,15 @@
 <button id="btn-add-employee" type="button">Dar de alta</button>
 </div>
 <div>
-<h3>Importación CSV</h3>
-<p class="small">Encabezado exacto, en este orden:<br><code>Numero,Nombre,Puesto,Departamento,Telefono,PIN,Centros</code><br>Centros separados por punto y coma. Si un centro no existe, se crea solo con el nombre.</p>
+<h3>Importar archivo Excel / CSV</h3>
+<p class="small">1) Descarga la plantilla, llénala y súbela. Borra las filas de EJEMPLO.<br>
+<a href="/plantilla_personal_300.xlsx" download>Descargar plantilla Personal (.xlsx)</a> · <a href="/plantilla_personal_300.csv" download>Plantilla Personal (.csv)</a><br>
+Encabezado exacto, en este orden:<br><code>Numero,Nombre,Puesto,Departamento,Telefono,PIN,Centros</code><br>Centros separados por punto y coma. Si un centro no existe, se crea solo con el nombre.</p>
+<label>Archivo Excel (.xlsx) o CSV con el personal</label>
+<input id="file-personal" type="file" accept=".xlsx,.xls,.csv">
+<button id="btn-import-excel-personal" type="button">Importar archivo Excel</button>
+<div id="excel-personal-result" class="small"></div>
+<h3 style="margin-top:16px">Importación CSV (pegar texto)</h3>
 <textarea id="csv-text" rows="6" placeholder="Numero,Nombre,Puesto,Departamento,Telefono,PIN,Centros&#10;101,Juan Pérez,Operador,Operaciones,5512345678,1234,Centro General; Sucursal Sur"></textarea>
 <button id="btn-import-csv" type="button" class="secondary">Importar CSV</button>
 <div id="csv-result" class="small"></div>
@@ -161,6 +168,14 @@
 <label>Radio (m)</label><input id="c-radius" type="number" value="150" min="10" max="5000">
 <label><input id="c-active" type="checkbox" checked style="width:auto"> Activo</label>
 <button id="btn-add-worksite" type="button">Agregar centro</button>
+<h3 style="margin-top:16px">Importar centros desde Excel / CSV</h3>
+<p class="small">1) Descarga la plantilla, llénala y súbela. Borra las filas de EJEMPLO.<br>
+<a href="/plantilla_centros.xlsx" download>Descargar plantilla Centros (.xlsx)</a> · <a href="/plantilla_centros.csv" download>Plantilla Centros (.csv)</a><br>
+Columnas: <code>Nombre,Direccion,Latitud,Longitud,Radio_m,Activo</code>. Longitud en México lleva menos, ej. -99.1748.</p>
+<label>Archivo Excel (.xlsx) o CSV con los centros</label>
+<input id="file-centros" type="file" accept=".xlsx,.xls,.csv">
+<button id="btn-import-excel-centros" type="button">Importar archivo Excel</button>
+<div id="excel-centros-result" class="small"></div>
 <div class="tablewrap"><table><thead><tr><th>Centro</th><th>Radio</th><th>Activo</th><th>Empleados</th></tr></thead><tbody id="centros-rows"></tbody></table></div>
 <div class="install"><b>Instalar en iPhone:</b> Safari → Compartir → Añadir a pantalla de inicio.</div>
 </section>
@@ -180,6 +195,7 @@
 </section>
 </main>
 <footer>Control de Asistencia · Los registros se guardan en el servidor con hora de Ciudad de México. Exporta el reporte antes de cerrar si lo necesitas en Sheets.</footer>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

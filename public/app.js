@@ -251,6 +251,57 @@ $('btn-import-csv').onclick = async () => {
     await loadAdminData();
   } catch (e) { $('csv-result').textContent = e.message; }
 };
+
+// ---------- Importar Excel ----------
+// Lee .xlsx/.xls con SheetJS en el navegador (no se sube el archivo tal cual,
+// se convierte a los datos que ya usa el servidor) y también acepta .csv.
+function csvEscape(v) {
+  const s = v == null ? '' : String(v).trim();
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+async function readSheetRows(file) {
+  if (!file) throw new Error('Elige primero el archivo.');
+  if (/\.(csv)$/i.test(file.name)) return { type: 'csv', text: await file.text() };
+  if (typeof XLSX === 'undefined') throw new Error('No se pudo cargar la librería de Excel. Revisa tu conexión e inténtalo de nuevo.');
+  const buf = await file.arrayBuffer();
+  const wb = XLSX.read(buf, { type: 'array' });
+  // La plantilla tiene 2 hojas: la primera es los datos, la segunda es Instrucciones.
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(ws, { defval: '', raw: false });
+  return { type: 'json', rows };
+}
+$('btn-import-excel-personal').onclick = async () => {
+  const el = $('excel-personal-result');
+  const file = $('file-personal').files[0];
+  el.textContent = 'Leyendo archivo…';
+  try {
+    const parsed = await readSheetRows(file);
+    let csv;
+    if (parsed.type === 'csv') csv = parsed.text;
+    else {
+      const header = ['Numero', 'Nombre', 'Puesto', 'Departamento', 'Telefono', 'PIN', 'Centros'];
+      const body = parsed.rows.map(r => header.map(h => csvEscape(r[h])).join(','));
+      csv = [header.join(','), ...body].join('\n');
+    }
+    const d = await api('/api/employees/import-csv', { method: 'POST', body: JSON.stringify({ csv }) });
+    el.innerHTML = `<b>Creados:</b> ${d.creados} · <b>Saltados:</b> ${d.saltados}<br>${(d.errores || []).join('<br>')}`;
+    await loadAdminData();
+  } catch (e) { el.textContent = e.message; }
+};
+$('btn-import-excel-centros').onclick = async () => {
+  const el = $('excel-centros-result');
+  const file = $('file-centros').files[0];
+  el.textContent = 'Leyendo archivo…';
+  try {
+    const parsed = await readSheetRows(file);
+    let payload;
+    if (parsed.type === 'csv') payload = { csv: parsed.text };
+    else payload = { worksites: parsed.rows.map(r => ({ name: r.Nombre, address: r.Direccion, lat: r.Latitud, lng: r.Longitud, radius_m: r.Radio_m, active: r.Activo })) };
+    const d = await api('/api/worksites/import', { method: 'POST', body: JSON.stringify(payload) });
+    el.innerHTML = `<b>Creados:</b> ${d.creados} · <b>Saltados:</b> ${d.saltados}<br>${(d.errores || []).join('<br>')}`;
+    await loadAdminData();
+  } catch (e) { el.textContent = e.message; }
+};
 $('btn-add-worksite').onclick = async () => {
   try {
     await api('/api/worksites', { method: 'POST', body: JSON.stringify({ name: $('c-name').value.trim(), address: $('c-address').value.trim(), lat: $('c-lat').value === '' ? null : Number($('c-lat').value), lng: $('c-lng').value === '' ? null : Number($('c-lng').value), radius_m: Number($('c-radius').value) || 150, active: $('c-active').checked }) });
