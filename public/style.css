@@ -1,7 +1,11 @@
 *{box-sizing:border-box}
-:root{--green:#0b3d2e;--green2:#146b4d;--accent:#f59e0b;--bg:#f4f6f5;--card:#fff;--text:#17211c;--muted:#5b6b62;--line:#dce5df;--red:#b42318;--redbg:#fdecea;--ok:#067647;--okbg:#e6f4ea;--warnbg:#fff7e6}
+:root{--green:#0f4c9c;--green2:#1a6fd4;--accent:#f59e0b;--bg:#eef4fb;--card:#fff;--text:#12233d;--muted:#5a6d85;--line:#d5e3f2;--red:#b42318;--redbg:#fdecea;--ok:#0b6e3f;--okbg:#e6f4ea;--warnbg:#fff7e6}
 body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.45}
-header{background:var(--green);color:#fff;padding:16px 16px 12px;position:sticky;top:0;z-index:10}
+header{background:linear-gradient(135deg,#0f4c9c 0%,#1a6fd4 60%,#2a8de8 100%);color:#fff;padding:16px 16px 12px;position:sticky;top:0;z-index:10}
+.header-inner{display:flex;gap:12px;align-items:center;max-width:860px;margin:0 auto}
+.logo-box{background:#fff;border-radius:12px;padding:6px 8px;display:flex;align-items:center;justify-content:center;flex:0 0 auto;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.logo-box img{height:52px;width:auto;display:block}
+.header-text{flex:1;min-width:0}
 header h1{margin:0;font-size:20px;line-height:1.2}
 header p{margin:4px 0 0;opacity:.9;font-size:13px}
 main{max-width:860px;margin:0 auto;padding:14px 14px 40px}
@@ -13,9 +17,9 @@ p{margin:8px 0}
 .small{font-size:12px}
 label{display:block;font-weight:650;margin:10px 0 4px;font-size:14px}
 input,select,textarea{width:100%;padding:12px;border:1px solid #b9c6bd;border-radius:10px;font-size:16px;background:#fff}
-input:focus,select:focus,textarea:focus{outline:3px solid #bfe3cf;border-color:var(--green2)}
+input:focus,select:focus,textarea:focus{outline:3px solid #bcd8f5;border-color:var(--green2)}
 button{cursor:pointer;border:0;border-radius:12px;padding:13px 16px;font-size:16px;font-weight:700;background:var(--green);color:#fff;width:100%;margin:6px 0}
-button.secondary{background:#eef2ef;color:var(--green);border:1px solid var(--line)}
+button.secondary{background:#eef4fb;color:var(--green);border:1px solid var(--line)}
 button.warn{background:var(--accent);color:#231a00}
 button.danger{background:var(--red)}
 button:disabled{opacity:.45;cursor:not-allowed}
@@ -31,22 +35,22 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .badge.bad{background:var(--redbg);color:var(--red)}
 .badge.warn{background:var(--warnbg);color:#7a4a00}
 .alert{background:var(--redbg);border:1px solid #f3b8b2;color:#6d1a13;border-radius:12px;padding:12px;margin:10px 0}
-.okbox{background:var(--okbg);border:1px solid #bfe3cf;border-radius:12px;padding:12px;margin:10px 0}
+.okbox{background:var(--okbg);border:1px solid #bcd8f5;border-radius:12px;padding:12px;margin:10px 0}
 .warnbox{background:var(--warnbg);border:1px solid #f2d38a;border-radius:12px;padding:12px;margin:10px 0}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
-th{background:#f0f4f1}
+th{background:#eef4fb}
 .tablewrap{overflow-x:auto}
-.manualbox{border:2px solid #146b4d;border-radius:12px;padding:12px;background:#f2fbf6;margin:12px 0}
+.manualbox{border:2px solid #1a6fd4;border-radius:12px;padding:12px;background:#eef6ff;margin:12px 0}
 .coordrow{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
 .coordrow .field{flex:1;min-width:130px}
-.signbtn{width:52px !important;flex:0 0 52px;padding:12px 0 !important;background:#eef2ef;color:var(--green);border:1px solid var(--line)}
+.signbtn{width:52px !important;flex:0 0 52px;padding:12px 0 !important;background:#eef4fb;color:var(--green);border:1px solid var(--line)}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 .chips button{width:auto;padding:8px 10px;font-size:13px;background:#fff;color:var(--green);border:1px solid var(--line)}
 .chips button.active{background:var(--green);color:#fff}
 .hidden{display:none !important}
 .kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
-.kpi div{background:#f0f4f1;border-radius:12px;padding:10px;text-align:center}
+.kpi div{background:#eef4fb;border-radius:12px;padding:10px;text-align:center}
 .kpi b{font-size:22px;display:block}
 pre{white-space:pre-wrap;word-break:break-word;background:#0f172a;color:#e2e8f0;padding:12px;border-radius:10px;font-size:12px;overflow-x:auto}
 .install{background:#eef6ff;border:1px solid #bcd8f5;border-radius:12px;padding:12px;margin:10px 0;font-size:14px}
