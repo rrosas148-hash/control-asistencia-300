@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b3d2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Asistencia">
+<title>Control de Asistencia — versión completa</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+<h1>Control de Asistencia</h1>
+<p>Registro electrónico LFT art. 132 frac. XXXIV · Hora del servidor (Ciudad de México) · ~300 empleados</p>
+</header>
+<main>
+<!-- ============ LOGIN ============ -->
+<section id="screen-login" class="card">
+<h2>Iniciar sesión</h2>
+<div class="install"><b>Instalar en iPhone desde Safari:</b> abre este link en Safari → toca <b>Compartir</b> → <b>Añadir a pantalla de inicio</b>. Queda como app con su icono. No lo abras desde WhatsApp, ábrelo directo en Safari o Chrome.</div>
+<div class="chips">
+<button id="tab-login-worker" class="active" type="button">Trabajador</button>
+<button id="tab-login-admin" type="button">Administrador</button>
+</div>
+<div id="login-worker">
+<label>Número de empleado</label>
+<input id="w-numero" inputmode="numeric" autocomplete="off" placeholder="Ej. 101">
+<label>PIN (4 a 6 dígitos)</label>
+<input id="w-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••">
+<button id="btn-login-worker" type="button">Entrar a checar</button>
+<p class="muted small">Solo ves Checar. No ves a otros trabajadores ni puedes editar nada.</p>
+</div>
+<div id="login-admin" class="hidden">
+<label>PIN de administrador</label>
+<input id="a-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••">
+<button id="btn-login-admin" type="button">Entrar como administrador</button>
+<button id="btn-setup-admin" type="button" class="secondary hidden">Crear mi PIN de administrador (primera vez)</button>
+<p class="muted small">La primera vez crea tu PIN aquí mismo. Apúntalo aparte: se guarda hasheado en el servidor.</p>
+</div>
+<div id="login-error" class="alert hidden"></div>
+<div class="warnbox"><b>Demo para probar:</b> trabajador 101 / PIN 1234, 102 / 2345, 103 / 3456. <b>Bórralos antes de usarlo en serio</b> (Personal → trabajador → inactivo, o borra el catálogo demo y sube tu CSV real).</div>
+</section>
+
+<!-- ============ APP ============ -->
+<section id="screen-app" class="hidden">
+<div class="card">
+<div class="row" style="align-items:center">
+<div><b id="who-name"></b><div class="muted small" id="who-detail"></div></div>
+<button id="btn-logout" type="button" class="secondary" style="max-width:160px">Salir</button>
+</div>
+</div>
+<div class="tabs" id="tabs"></div>
+
+<!-- CHECAR (todos) -->
+<section id="tab-checar" class="card">
+<h2>Checar</h2>
+<p class="muted">Hora del servidor: <b id="clock">—</b> (Ciudad de México)</p>
+<label>Tipo de registro</label>
+<select id="p-tipo">
+<option value="entrada">Entrada</option>
+<option value="salida">Salida</option>
+<option value="comida_inicio">Comida inicio</option>
+<option value="comida_fin">Comida fin</option>
+</select>
+
+<div id="perm-panel" class="warnbox hidden">
+<b>Permiso de ubicación: <span id="perm-state">sin revisar</span></b>
+<p class="small">Si el GPS está bloqueado, elige tu caso y sigue los pasos. No necesitas salir de esta pantalla.</p>
+<div class="chips" id="perm-chips"></div>
+<div id="perm-steps" class="small"></div>
+<div class="row">
+<button id="btn-perm-retry" type="button" class="secondary">Permitir ubicación</button>
+<button id="btn-perm-check" type="button" class="secondary">Ya lo activé, volver a intentarlo</button>
+</div>
+</div>
+
+<button id="btn-gps" type="button">Obtener mi ubicación</button>
+<button id="btn-auto" type="button" class="secondary">Actualizar automáticamente</button>
+<div id="gps-status" class="muted small">Sin ubicación todavía. Toca «Obtener mi ubicación» o captura a mano abajo.</div>
+
+<!-- Captura manual SIEMPRE visible -->
+<div class="manualbox">
+<h3 style="margin-top:0">Ubicación manual (siempre disponible)</h3>
+<p class="small">Si el GPS no responde, cópiala de Google Maps: busca tu ubicación → toca el pin → copia latitud y longitud. En México la <b>longitud lleva el signo menos</b> (ej. -99.17); usa el botón +/−.</p>
+<div class="coordrow">
+<div class="field"><label>Latitud</label><input id="m-lat" inputmode="decimal" placeholder="19.4375"></div>
+<button class="signbtn" type="button" data-target="m-lat" title="Cambiar signo">+/−</button>
+<div class="field"><label>Longitud</label><input id="m-lng" inputmode="decimal" placeholder="-99.1748"></div>
+<button class="signbtn" type="button" data-target="m-lng" title="Cambiar signo">+/−</button>
+</div>
+<button id="btn-manual" type="button" class="secondary">Usar ubicación manual</button>
+<div id="manual-status" class="muted small"></div>
+</div>
+
+<button id="btn-punch" type="button" disabled>Registrar entrada</button>
+<div id="punch-result" class="hidden"></div>
+<div class="install"><b>Instalar en iPhone:</b> Safari → Compartir → Añadir a pantalla de inicio. Abre el link directo en Safari o Chrome, no desde WhatsApp.</div>
+</section>
+
+<!-- PERSONAL (admin) -->
+<section id="tab-personal" class="card hidden">
+<h2>Personal</h2>
+<div class="grid2">
+<div>
+<h3>Alta individual</h3>
+<label>Número de empleado</label><input id="e-numero" inputmode="numeric">
+<label>Nombre completo</label><input id="e-nombre">
+<label>Puesto</label><input id="e-puesto">
+<label>Departamento</label><input id="e-departamento">
+<label>Teléfono (10 dígitos)</label><input id="e-telefono" inputmode="tel">
+<label>PIN (4 a 6 dígitos, obligatorio)</label><input id="e-pin" type="password" inputmode="numeric" maxlength="6">
+<label>Centros asignados</label><div id="e-centros" class="checks"></div>
+<button id="btn-add-employee" type="button">Dar de alta</button>
+</div>
+<div>
+<h3>Importación CSV</h3>
+<p class="small">Encabezado exacto, en este orden:<br><code>Numero,Nombre,Puesto,Departamento,Telefono,PIN,Centros</code><br>Centros separados por punto y coma. Si un centro no existe, se crea solo con el nombre.</p>
+<textarea id="csv-text" rows="6" placeholder="Numero,Nombre,Puesto,Departamento,Telefono,PIN,Centros&#10;101,Juan Pérez,Operador,Operaciones,5512345678,1234,Centro General; Sucursal Sur"></textarea>
+<button id="btn-import-csv" type="button" class="secondary">Importar CSV</button>
+<div id="csv-result" class="small"></div>
+</div>
+</div>
+<label>Buscar</label><input id="emp-search" placeholder="Nombre o número">
+<label>Filtrar por departamento</label><select id="emp-dept"><option value="">Todos</option></select>
+<div class="tablewrap"><table><thead><tr><th>Núm.</th><th>Nombre</th><th>Puesto</th><th>Depto.</th><th>Centros</th><th>Acciones</th></tr></thead><tbody id="emp-rows"></tbody></table></div>
+</section>
+
+<!-- HOY (admin) -->
+<section id="tab-hoy" class="card hidden">
+<h2>Hoy</h2>
+<div class="kpi"><div><b id="k-activos">—</b>Activos</div><div><b id="k-entrada">—</b>Con entrada</div><div><b id="k-fuera">—</b>Fuera de zona</div></div>
+<div class="tablewrap"><table><thead><tr><th>Hora</th><th>Trabajador</th><th>Tipo</th><th>Centro</th><th>Zona</th></tr></thead><tbody id="hoy-rows"></tbody></table></div>
+</section>
+
+<!-- HISTORIAL (admin) -->
+<section id="tab-historial" class="card hidden">
+<h2>Historial</h2>
+<div class="grid2">
+<div><label>Desde</label><input id="h-from" type="date"></div>
+<div><label>Hasta</label><input id="h-to" type="date"></div>
+</div>
+<button id="btn-history" type="button" class="secondary">Buscar</button>
+<div class="tablewrap"><table><thead><tr><th>Fecha</th><th>Hora</th><th>Trabajador</th><th>Tipo</th><th>Centro</th><th>Zona</th><th></th></tr></thead><tbody id="hist-rows"></tbody></table></div>
+<p class="muted small">Las correcciones quedan auditadas: quién corrigió, cuándo y por qué. Nada se borra sin rastro.</p>
+</section>
+
+<!-- CENTROS (admin) -->
+<section id="tab-centros" class="card hidden">
+<h2>Centros de trabajo</h2>
+<p class="muted small">Cada centro tiene su propio radio. Quien no tenga centros asignados checa contra el Centro General.</p>
+<label>Nombre</label><input id="c-name" placeholder="Ej. Planta Norte">
+<label>Dirección</label><input id="c-address">
+<div class="coordrow">
+<div class="field"><label>Latitud</label><input id="c-lat" inputmode="decimal" placeholder="19.4375"></div>
+<button class="signbtn" type="button" data-target="c-lat">+/−</button>
+<div class="field"><label>Longitud</label><input id="c-lng" inputmode="decimal" placeholder="-99.1748"></div>
+<button class="signbtn" type="button" data-target="c-lng">+/−</button>
+</div>
+<label>Radio (m)</label><input id="c-radius" type="number" value="150" min="10" max="5000">
+<label><input id="c-active" type="checkbox" checked style="width:auto"> Activo</label>
+<button id="btn-add-worksite" type="button">Agregar centro</button>
+<div class="tablewrap"><table><thead><tr><th>Centro</th><th>Radio</th><th>Activo</th><th>Empleados</th></tr></thead><tbody id="centros-rows"></tbody></table></div>
+<div class="install"><b>Instalar en iPhone:</b> Safari → Compartir → Añadir a pantalla de inicio.</div>
+</section>
+
+<!-- REPORTE (admin) -->
+<section id="tab-reporte" class="card hidden">
+<h2>Reporte</h2>
+<div class="grid2">
+<div><label>Desde</label><input id="r-from" type="date"></div>
+<div><label>Hasta</label><input id="r-to" type="date"></div>
+</div>
+<button id="btn-report" type="button" class="secondary">Generar reporte</button>
+<button id="btn-report-csv" type="button">Descargar CSV (formato A–L para Sheets)</button>
+<div id="report-summary" class="muted small"></div>
+<div class="tablewrap"><table><thead><tr><th>Fecha</th><th>Hora</th><th>Núm.</th><th>Nombre</th><th>Tipo</th><th>Centro</th><th>Zona</th></tr></thead><tbody id="report-rows"></tbody></table></div>
+</section>
+</section>
+</main>
+<footer>Control de Asistencia · Los registros se guardan en el servidor con hora de Ciudad de México. Exporta el reporte antes de cerrar si lo necesitas en Sheets.</footer>
+<script src="/app.js"></script>
+</body>
+</html>
